@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Karlapalem House</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#101315;color:#f4efe8;font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#labels{position:fixed;inset:0;pointer-events:none}
+.glass{background:rgba(18,20,22,.74);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.1);border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.25)}
+#topbar{position:fixed;top:12px;left:12px;display:flex;gap:8px;align-items:center;padding:7px 8px;flex-wrap:wrap;max-width:calc(100% - 76px);z-index:3}
+.brand{display:flex;flex-direction:column;padding:0 6px 0 4px;line-height:1.15}
+.brand b{font-size:15px;letter-spacing:.2px}
+.brand span{font-size:11px;color:#b8b0a5}
+.seg{display:flex;background:rgba(255,255,255,.07);border-radius:10px;padding:3px}
+.seg button{all:unset;cursor:pointer;padding:6px 11px;border-radius:8px;font-size:13px;color:#d9d2c8;white-space:nowrap}
+.seg button:hover{color:#fff}
+.seg button.on{background:#e7849f;color:#1b1214;font-weight:600}
+#panelBtn{all:unset;position:fixed;top:12px;right:12px;width:46px;height:46px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:20px;z-index:3}
+#panel{position:fixed;top:66px;right:12px;width:272px;padding:14px 14px 10px;display:none;max-height:calc(100% - 80px);overflow:auto;z-index:3}
+#panel.open{display:block}
+#panel h4{margin:4px 0 8px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#a79f95;font-weight:600}
+.row{margin:0 0 14px}
+.row .lab{display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px}
+.row .lab b{color:#f2b3c5;font-weight:600}
+input[type=range]{width:100%;accent-color:#e7849f}
+.tg{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-top:1px solid rgba(255,255,255,.06);font-size:13px;cursor:pointer}
+.tg input{appearance:none;-webkit-appearance:none;width:34px;height:20px;border-radius:20px;background:rgba(255,255,255,.18);position:relative;cursor:pointer;margin:0;transition:background .15s}
+.tg input::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}
+.tg input:checked{background:#e7849f}
+.tg input:checked::after{left:16px}
+.btn{all:unset;cursor:pointer;display:block;text-align:center;padding:9px 10px;border-radius:10px;background:rgba(255,255,255,.08);margin-top:8px;font-size:13px}
+.btn:hover{background:rgba(255,255,255,.14)}
+.btn.on{background:#e7849f;color:#1b1214;font-weight:600}
+.seg.full{width:100%}.seg.full button{flex:1;text-align:center}
+#mapWrap{position:fixed;left:12px;bottom:12px;padding:8px;z-index:2}
+#minimap{display:block;width:150px;cursor:crosshair}
+#mapWrap .cap{font-size:10px;color:#a79f95;text-align:center;margin-top:4px}
+#cross{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:rgba(255,255,255,.9);box-shadow:0 0 0 1.5px rgba(0,0,0,.35);pointer-events:none;display:none;z-index:2}
+#hint{position:fixed;left:50%;top:calc(50% + 24px);transform:translateX(-50%);padding:7px 14px;border-radius:999px;font-size:13px;display:none;z-index:2;pointer-events:none;white-space:nowrap}
+#hint kbd{background:#e7849f;color:#1b1214;border-radius:5px;padding:0 6px;font:600 12px/18px inherit;margin-right:6px}
+.touch #hint{pointer-events:auto;cursor:pointer;top:auto;bottom:40px}
+#intro{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,12,14,.5);z-index:10}
+#intro .card{max-width:470px;margin:16px;padding:22px 22px 18px}
+#intro h1{margin:0 0 4px;font-size:22px}
+#intro p{margin:0 0 14px;color:#cfc7bc}
+#intro ul{margin:0 0 16px;padding:0;list-style:none;display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:13px}
+#intro ul b{color:#f2b3c5;font-weight:600;white-space:nowrap}
+#intro .go{all:unset;cursor:pointer;display:block;text-align:center;padding:12px;border-radius:12px;background:#e7849f;color:#1b1214;font-weight:700;font-size:15px}
+#loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;background:#101315;z-index:20;font-size:14px;color:#cfc7bc}
+#loading .bar{width:180px;height:3px;background:rgba(255,255,255,.1);border-radius:3px;overflow:hidden}
+#loading .bar i{display:block;height:100%;width:30%;background:#e7849f;animation:ld 1s infinite ease-in-out}
+@keyframes ld{0%{transform:translateX(-100%)}100%{transform:translateX(340%)}}
+#joy{position:fixed;left:24px;bottom:24px;width:124px;height:124px;border-radius:50%;background:rgba(18,20,22,.35);border:1.5px solid rgba(255,255,255,.25);display:none;z-index:4;touch-action:none}
+#joy i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(255,255,255,.55)}
+.touch #joy{display:block}
+.touch #mapWrap{left:auto;right:12px;bottom:auto;top:66px}
+.touch #minimap{width:96px}
+#tourBar{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);padding:10px 16px;display:none;z-index:4;font-size:13px;align-items:center;gap:12px}
+#tourBar .btn{margin:0;padding:6px 12px}
+#keys{position:fixed;right:12px;bottom:12px;padding:8px 12px;font-size:11.5px;color:#cfc7bc;z-index:2;line-height:1.6}
+#keys b{color:#f2b3c5;font-weight:600}
+.touch #keys{display:none}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:30}
+#modal .card{width:min(760px,calc(100% - 24px));max-height:calc(100% - 40px);overflow:auto;padding:18px 18px 14px;background:#17191b}
+#modal h2{margin:0 0 2px;font-size:18px}
+#modal .sub{color:#a79f95;font-size:12px;margin-bottom:12px}
+#modal table{width:100%;border-collapse:collapse;font-size:12.5px}
+#modal th,#modal td{padding:6px 6px;border-bottom:1px solid rgba(255,255,255,.07);text-align:right;vertical-align:middle}
+#modal th:first-child,#modal td:first-child{text-align:left}
+#modal th{color:#a79f95;font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+#modal input{width:76px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);color:#fff;border-radius:6px;padding:3px 6px;text-align:right;font:inherit}
+#modal tfoot td{font-weight:700;font-size:14px;border-bottom:none;padding-top:10px}
+#modal .total{color:#f2b3c5}
+#modal .close{all:unset;cursor:pointer;float:right;font-size:22px;line-height:1;padding:0 4px;color:#cfc7bc}
+#modal .note{font-size:11.5px;color:#a79f95;margin-top:10px;line-height:1.5}
+.room-label{background:rgba(20,20,22,.8);color:#fff;padding:4px 9px;border-radius:8px;font-size:12px;text-align:center;white-space:nowrap;line-height:1.25;font-weight:600}
+.room-label small{color:#f2b3c5;display:block;font-size:11px;font-weight:500}
+.measure-label{background:#e7849f;color:#1b1214;font-weight:700;padding:3px 8px;border-radius:6px;font-size:12px}
+#toast{position:fixed;left:50%;top:72px;transform:translateX(-50%);padding:8px 14px;font-size:13px;display:none;z-index:5}
+@media (max-width:700px){
+  #topbar{gap:6px;padding:6px}
+  .brand span{display:none}
+  .seg button{padding:6px 8px;font-size:12px}
+  #panel{width:calc(100% - 24px)}
+}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/","three/examples/jsm/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="labels"></div>
+<div id="loading"><div>Building the house…</div><div class="bar"><i></i></div></div>
+
+<div id="topbar" class="glass">
+  <div class="brand"><b>Karlapalem House</b><span>21′ × 43′ plot · road on the west</span></div>
+  <div class="seg" id="segLayout"><button data-v="1bhk" class="on">1 BHK</button><button data-v="2bhk">2 BHK</button></div>
+  <div class="seg" id="segMode"><button data-v="walk" class="on">Walk</button><button data-v="overview">Overview</button><button data-v="tour">Tour</button></div>
+</div>
+
+<button id="panelBtn" class="glass" title="Settings">☰</button>
+<div id="panel" class="glass">
+  <div class="row"><div class="lab">Time of day <b id="timeVal">10:30</b></div><input type="range" id="time" min="5" max="22" step="0.05" value="10.5"></div>
+  <h4>Show</h4>
+  <label class="tg">Furniture <input type="checkbox" id="tFurn" checked></label>
+  <label class="tg">Roof (asbestos sheets) <input type="checkbox" id="tRoof" checked></label>
+  <label class="tg">Neighbours &amp; street <input type="checkbox" id="tNeigh" checked></label>
+  <label class="tg">Room names &amp; sizes <input type="checkbox" id="tLabels"></label>
+  <label class="tg">All lights &amp; fans on <input type="checkbox" id="tLights"></label>
+  <label class="tg">Rain <input type="checkbox" id="tRain"></label>
+  <div class="row" style="margin-top:12px"><h4>Exterior colour</h4><div class="seg full" id="segExt"><button data-v="band" class="on">Off-white + pink</button><button data-v="pink">Pink</button></div></div>
+  <div class="row"><h4>Quality</h4><div class="seg full" id="segQ"><button data-v="high">High</button><button data-v="low" class="on">Fast</button></div></div>
+  <button class="btn" id="bMeasure">📏 Measure tool</button>
+  <button class="btn" id="bDoors">Open all doors</button>
+  <button class="btn" id="bCost">₹ Cost estimate</button>
+  <button class="btn" id="bReset">Back to the road</button>
+</div>
+
+<div id="mapWrap" class="glass"><canvas id="minimap"></canvas><div class="cap">Tap map to jump · N is left</div></div>
+<div id="cross"></div>
+<div id="hint" class="glass"></div>
+<div id="toast" class="glass"></div>
+<div id="joy"><i></i></div>
+<div id="tourBar" class="glass"><span>Guided tour</span><button class="btn" id="bStopTour">Stop</button></div>
+<div id="keys" class="glass"><b>W A S D</b> move · <b>Mouse</b> look · <b>Shift</b> run<br><b>E / Click</b> doors, windows, switches · <b>Esc</b> free mouse</div>
+
+<div id="intro">
+  <div class="card glass">
+    <h1>Karlapalem House</h1>
+    <p>A single-storey home on your 21′ × 43′ plot with an asbestos-sheet roof. You can switch between the 1 BHK and 2 BHK layouts at the top.</p>
+    <ul id="helpList">
+      <li><b>W A S D</b></li><li>walk (hold Shift to run)</li>
+      <li><b>Mouse</b></li><li>look around</li>
+      <li><b>E or click</b></li><li>open or close doors, windows, the gate and cupboards; use switchboards for lights and fans</li>
+      <li><b>Overview</b></li><li>see the house from above with the roof off and room sizes</li>
+      <li><b>☰</b></li><li>time of day, rain, colours, measure tool, cost estimate</li>
+    </ul>
+    <button class="go" id="bStart">Start walking</button>
+  </div>
+</div>
+
+<div id="modal"><div class="card glass"><button class="close" id="bClose">×</button><h2>Rough cost estimate</h2><div class="sub" id="costSub"></div><table id="costTable"></table><div class="note" id="costNote"></div></div></div>
+
+<script type="module">
