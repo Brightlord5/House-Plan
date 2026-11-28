@@ -55,9 +55,18 @@ input[type=range]{width:100%;accent-color:#e7849f}
 @keyframes ld{0%{transform:translateX(-100%)}100%{transform:translateX(340%)}}
 #joy{position:fixed;left:24px;bottom:24px;width:124px;height:124px;border-radius:50%;background:rgba(18,20,22,.35);border:1.5px solid rgba(255,255,255,.25);display:none;z-index:4;touch-action:none}
 #joy i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(255,255,255,.55)}
+#topbar,#mapWrap{transition:opacity .25s ease,transform .25s ease}
+body.hud-hidden #topbar{opacity:0;pointer-events:none;transform:translateY(-12px)}
+body.hud-hidden #mapWrap{opacity:0;pointer-events:none;transform:translateX(14px)}
+#hudHide{all:unset;cursor:pointer;padding:5px 8px;border-radius:8px;font-size:12px;color:#d9d2c8;background:rgba(255,255,255,.07);display:none;align-items:center;white-space:nowrap}
+#hudHide:hover{color:#fff;background:rgba(255,255,255,.14)}
+#hudShow{all:unset;position:fixed;top:12px;left:12px;padding:7px 12px;font-size:12px;color:#f4efe8;cursor:pointer;display:none;align-items:center;gap:6px;z-index:3;opacity:.82}
+.touch #hudHide{display:inline-flex}
+body.hud-hidden #hudShow{display:flex}
 .touch #joy{display:block}
-.touch #mapWrap{left:auto;right:12px;bottom:auto;top:66px}
-.touch #minimap{width:96px}
+.touch #mapWrap{left:auto;right:12px;bottom:auto;top:62px;padding:6px}
+.touch #minimap{width:82px}
+.touch #mapWrap .cap{font-size:9px;margin-top:3px}
 #tourBar{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);padding:10px 16px;display:none;z-index:4;font-size:13px;align-items:center;gap:12px}
 #tourBar .btn{margin:0;padding:6px 12px}
 #keys{position:fixed;right:12px;bottom:12px;padding:8px 12px;font-size:11.5px;color:#cfc7bc;z-index:2;line-height:1.6}
@@ -81,10 +90,15 @@ input[type=range]{width:100%;accent-color:#e7849f}
 .measure-label{background:#e7849f;color:#1b1214;font-weight:700;padding:3px 8px;border-radius:6px;font-size:12px}
 #toast{position:fixed;left:50%;top:72px;transform:translateX(-50%);padding:8px 14px;font-size:13px;display:none;z-index:5}
 @media (max-width:700px){
-  #topbar{gap:6px;padding:6px}
-  .brand span{display:none}
-  .seg button{padding:6px 8px;font-size:12px}
+  #topbar{gap:4px;padding:4px 5px;max-width:calc(100% - 68px)}
+  .brand{display:none}
+  .seg{padding:2px}
+  .seg button{padding:5px 7px;font-size:11.5px}
   #panel{width:calc(100% - 24px)}
+  #hudHide{display:inline-flex;padding:5px 7px;font-size:11.5px}
+  #mapWrap{left:auto;right:12px;bottom:auto;top:62px;padding:6px}
+  #minimap{width:82px}
+  #mapWrap .cap{font-size:9px;margin-top:3px}
 }
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/","three/examples/jsm/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
@@ -98,7 +112,9 @@ input[type=range]{width:100%;accent-color:#e7849f}
   <div class="brand"><b>Karlapalem House</b><span>21′ × 43′ plot · road on the west</span></div>
   <div class="seg" id="segLayout"><button data-v="1bhk" class="on">1 BHK</button><button data-v="2bhk">2 BHK</button></div>
   <div class="seg" id="segMode"><button data-v="walk" class="on">Walk</button><button data-v="overview">Overview</button><button data-v="tour">Tour</button></div>
+  <button id="hudHide" title="Hide menu &amp; map">Hide</button>
 </div>
+<button id="hudShow" class="glass" title="Show menu &amp; map">Menu · Map</button>
 
 <button id="panelBtn" class="glass" title="Settings">☰</button>
 <div id="panel" class="glass">
@@ -108,6 +124,8 @@ input[type=range]{width:100%;accent-color:#e7849f}
   <label class="tg">Roof (asbestos sheets) <input type="checkbox" id="tRoof" checked></label>
   <label class="tg">Neighbours &amp; street <input type="checkbox" id="tNeigh" checked></label>
   <label class="tg">Room names &amp; sizes <input type="checkbox" id="tLabels"></label>
+  <label class="tg">Minimap <input type="checkbox" id="tMap" checked></label>
+  <label class="tg" id="autoHudRow">Auto-hide menu &amp; map <input type="checkbox" id="tAutoHud"></label>
   <label class="tg">All lights &amp; fans on <input type="checkbox" id="tLights"></label>
   <label class="tg">Rain <input type="checkbox" id="tRain"></label>
   <div class="row" style="margin-top:12px"><h4>Exterior colour</h4><div class="seg full" id="segExt"><button data-v="band" class="on">Off-white + pink</button><button data-v="pink">Pink</button></div></div>
@@ -1408,7 +1426,7 @@ function buildFurniture(H, L) {
 }
 
 // ================= 05 APP: renderer, sky, controls, interaction, UI =================
-const state = { mode: 'walk', layout: '1bhk', time: 10.5, rain: false, quality: 'low', labels: false, roof: true, measure: false, started: false };
+const state = { mode: 'walk', layout: '1bhk', time: 10.5, rain: false, quality: 'low', labels: false, roof: true, measure: false, started: false, showMap: true, autoHud: IS_TOUCH || innerWidth <= 700, hudHidden: false };
 if (IS_TOUCH) document.body.classList.add('touch');
 
 const canvas = $('#c');
@@ -1560,7 +1578,7 @@ addEventListener('keydown', (e) => {
   keys[e.code] = true;
   if (state.mode === 'tour' && !['ShiftLeft', 'ShiftRight'].includes(e.code)) setMode('walk');
   if (e.code === 'KeyE') interact();
-  if (e.code === 'KeyM') $('#mapWrap').style.display = $('#mapWrap').style.display === 'none' ? '' : 'none';
+  if (e.code === 'KeyM') setMapVisible(!state.showMap);
 });
 addEventListener('keyup', (e) => { keys[e.code] = false; });
 canvas.addEventListener('click', (e) => {
@@ -1658,6 +1676,7 @@ function setMode(m) {
   H.labels.visible = state.labels || m === 'overview';
   $('#keys').style.display = m === 'walk' ? '' : 'none';
   $('#cross').style.display = m === 'walk' && (IS_TOUCH || document.pointerLockElement === canvas) ? 'block' : 'none';
+  if (m === 'overview') setHudHidden(false); else scheduleHudHide();
 }
 function startTour() {
   if (document.pointerLockElement) document.exitPointerLock();
@@ -1843,28 +1862,55 @@ function renderCost() {
 }
 
 // ---------- UI wiring ----------
+let hudTimer = 0;
+function setHudHidden(v) {
+  state.hudHidden = v;
+  document.body.classList.toggle('hud-hidden', v);
+  if (!v) scheduleHudHide(); else clearTimeout(hudTimer);
+}
+function scheduleHudHide() {
+  clearTimeout(hudTimer);
+  if (!state.autoHud || !state.started || state.hudHidden) return;
+  if ($('#panel').classList.contains('open') || $('#modal').style.display === 'flex' || state.mode === 'overview') return;
+  hudTimer = setTimeout(() => {
+    if (state.autoHud && state.started && !$('#panel').classList.contains('open') && $('#modal').style.display !== 'flex' && state.mode !== 'overview') setHudHidden(true);
+  }, 3500);
+}
+function setMapVisible(v) {
+  state.showMap = v;
+  $('#tMap').checked = v;
+  $('#mapWrap').style.display = v ? '' : 'none';
+}
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => (t.style.display = 'none'), 2200); }
 function seg(id, fn) { document.querySelectorAll(`#${id} button`).forEach((b) => b.addEventListener('click', () => { document.querySelectorAll(`#${id} button`).forEach((x) => x.classList.toggle('on', x === b)); fn(b.dataset.v); })); }
 seg('segLayout', (v) => { setLayout(v); toast(v === '2bhk' ? '2 BHK layout' : '1 BHK layout'); if ($('#modal').style.display === 'flex') renderCost(); });
 seg('segMode', (v) => setMode(v));
 seg('segExt', (v) => { applyExterior(v); shadowDirty(); });
 seg('segQ', (v) => { state.quality = v; applyQuality(); });
-$('#panelBtn').addEventListener('click', () => $('#panel').classList.toggle('open'));
+$('#panelBtn').addEventListener('click', () => { const open = $('#panel').classList.toggle('open'); if (open) clearTimeout(hudTimer); else scheduleHudHide(); });
+$('#hudHide').addEventListener('click', () => setHudHidden(true));
+$('#hudShow').addEventListener('click', () => setHudHidden(false));
+$('#topbar').addEventListener('pointerdown', scheduleHudHide);
+$('#mapWrap').addEventListener('pointerdown', scheduleHudHide);
 $('#time').addEventListener('input', (e) => setTime(parseFloat(e.target.value)));
 $('#tFurn').addEventListener('change', (e) => { H.furn.visible = e.target.checked; S.furn.visible = e.target.checked; shadowDirty(); });
 $('#tRoof').addEventListener('change', (e) => { state.roof = e.target.checked; H.roof.visible = state.roof && state.mode !== 'overview'; shadowDirty(); });
 $('#tNeigh').addEventListener('change', (e) => { S.neigh.visible = e.target.checked && state.mode !== 'overview'; shadowDirty(); });
 $('#tLabels').addEventListener('change', (e) => { state.labels = e.target.checked; H.labels.visible = state.labels || state.mode === 'overview'; });
+$('#tMap').addEventListener('change', (e) => setMapVisible(e.target.checked));
+$('#tAutoHud').checked = state.autoHud;
+$('#tAutoHud').addEventListener('change', (e) => { state.autoHud = e.target.checked; if (state.autoHud) scheduleHudHide(); else setHudHidden(false); });
 $('#tLights').addEventListener('change', (e) => H.rooms.forEach((r) => setRoom(r, e.target.checked)));
 $('#tRain').addEventListener('change', (e) => { state.rain = e.target.checked; rain.visible = state.rain; setTime(state.time); });
 $('#bMeasure').addEventListener('click', (e) => { state.measure = !state.measure; e.target.classList.toggle('on', state.measure); if (!state.measure) measureClear(); toast(state.measure ? (state.mode === 'overview' || IS_TOUCH ? 'Tap two points to measure' : 'Click two points to measure') : 'Measure off'); });
 $('#bDoors').addEventListener('click', (e) => { const anyClosed = H.hinges.some((h) => /door/.test(h.label) && h.target < 0.5); openAll(anyClosed); e.target.textContent = anyClosed ? 'Close all doors' : 'Open all doors'; });
-$('#bCost').addEventListener('click', () => { renderCost(); $('#modal').style.display = 'flex'; if (document.pointerLockElement) document.exitPointerLock(); });
-$('#bClose').addEventListener('click', () => ($('#modal').style.display = 'none'));
-$('#modal').addEventListener('click', (e) => { if (e.target.id === 'modal') $('#modal').style.display = 'none'; });
+$('#bCost').addEventListener('click', () => { renderCost(); $('#modal').style.display = 'flex'; clearTimeout(hudTimer); if (document.pointerLockElement) document.exitPointerLock(); });
+$('#bClose').addEventListener('click', () => { $('#modal').style.display = 'none'; scheduleHudHide(); });
+$('#modal').addEventListener('click', (e) => { if (e.target.id === 'modal') { $('#modal').style.display = 'none'; scheduleHudHide(); } });
 $('#bReset').addEventListener('click', () => { setMode('walk'); player.x = -14; player.z = 4; player.yaw = -HP; player.pitch = 0; camY = ROAD_Y + EYE; });
 $('#bStopTour').addEventListener('click', () => setMode('walk'));
-$('#bStart').addEventListener('click', () => { $('#intro').style.display = 'none'; state.started = true; if (!IS_TOUCH) lockPointer(); else $('#cross').style.display = 'block'; });
+$('#bStart').addEventListener('click', () => { $('#intro').style.display = 'none'; state.started = true; if (!IS_TOUCH) lockPointer(); else $('#cross').style.display = 'block'; scheduleHudHide(); });
+if (IS_TOUCH || innerWidth <= 700) $('#mapWrap .cap').textContent = 'Tap to jump';
 if (IS_TOUCH) { $('#helpList').innerHTML = '<li><b>Left stick</b></li><li>walk</li><li><b>Drag</b></li><li>look around</li><li><b>Tap</b></li><li>doors, windows, gate, cupboards and switches (or tap the pill that appears)</li><li><b>Overview</b></li><li>see from above, pinch to zoom</li><li><b>☰</b></li><li>time, rain, colours, measure, cost</li>'; $('#bStart').textContent = 'Start'; }
 function onResize() {
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();

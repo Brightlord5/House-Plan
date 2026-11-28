@@ -55,9 +55,18 @@ input[type=range]{width:100%;accent-color:#e7849f}
 @keyframes ld{0%{transform:translateX(-100%)}100%{transform:translateX(340%)}}
 #joy{position:fixed;left:24px;bottom:24px;width:124px;height:124px;border-radius:50%;background:rgba(18,20,22,.35);border:1.5px solid rgba(255,255,255,.25);display:none;z-index:4;touch-action:none}
 #joy i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(255,255,255,.55)}
+#topbar,#mapWrap{transition:opacity .25s ease,transform .25s ease}
+body.hud-hidden #topbar{opacity:0;pointer-events:none;transform:translateY(-12px)}
+body.hud-hidden #mapWrap{opacity:0;pointer-events:none;transform:translateX(14px)}
+#hudHide{all:unset;cursor:pointer;padding:5px 8px;border-radius:8px;font-size:12px;color:#d9d2c8;background:rgba(255,255,255,.07);display:none;align-items:center;white-space:nowrap}
+#hudHide:hover{color:#fff;background:rgba(255,255,255,.14)}
+#hudShow{all:unset;position:fixed;top:12px;left:12px;padding:7px 12px;font-size:12px;color:#f4efe8;cursor:pointer;display:none;align-items:center;gap:6px;z-index:3;opacity:.82}
+.touch #hudHide{display:inline-flex}
+body.hud-hidden #hudShow{display:flex}
 .touch #joy{display:block}
-.touch #mapWrap{left:auto;right:12px;bottom:auto;top:66px}
-.touch #minimap{width:96px}
+.touch #mapWrap{left:auto;right:12px;bottom:auto;top:62px;padding:6px}
+.touch #minimap{width:82px}
+.touch #mapWrap .cap{font-size:9px;margin-top:3px}
 #tourBar{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);padding:10px 16px;display:none;z-index:4;font-size:13px;align-items:center;gap:12px}
 #tourBar .btn{margin:0;padding:6px 12px}
 #keys{position:fixed;right:12px;bottom:12px;padding:8px 12px;font-size:11.5px;color:#cfc7bc;z-index:2;line-height:1.6}
@@ -81,10 +90,15 @@ input[type=range]{width:100%;accent-color:#e7849f}
 .measure-label{background:#e7849f;color:#1b1214;font-weight:700;padding:3px 8px;border-radius:6px;font-size:12px}
 #toast{position:fixed;left:50%;top:72px;transform:translateX(-50%);padding:8px 14px;font-size:13px;display:none;z-index:5}
 @media (max-width:700px){
-  #topbar{gap:6px;padding:6px}
-  .brand span{display:none}
-  .seg button{padding:6px 8px;font-size:12px}
+  #topbar{gap:4px;padding:4px 5px;max-width:calc(100% - 68px)}
+  .brand{display:none}
+  .seg{padding:2px}
+  .seg button{padding:5px 7px;font-size:11.5px}
   #panel{width:calc(100% - 24px)}
+  #hudHide{display:inline-flex;padding:5px 7px;font-size:11.5px}
+  #mapWrap{left:auto;right:12px;bottom:auto;top:62px;padding:6px}
+  #minimap{width:82px}
+  #mapWrap .cap{font-size:9px;margin-top:3px}
 }
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/","three/examples/jsm/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
@@ -98,7 +112,9 @@ input[type=range]{width:100%;accent-color:#e7849f}
   <div class="brand"><b>Karlapalem House</b><span>21′ × 43′ plot · road on the west</span></div>
   <div class="seg" id="segLayout"><button data-v="1bhk" class="on">1 BHK</button><button data-v="2bhk">2 BHK</button></div>
   <div class="seg" id="segMode"><button data-v="walk" class="on">Walk</button><button data-v="overview">Overview</button><button data-v="tour">Tour</button></div>
+  <button id="hudHide" title="Hide menu &amp; map">Hide</button>
 </div>
+<button id="hudShow" class="glass" title="Show menu &amp; map">Menu · Map</button>
 
 <button id="panelBtn" class="glass" title="Settings">☰</button>
 <div id="panel" class="glass">
@@ -108,6 +124,8 @@ input[type=range]{width:100%;accent-color:#e7849f}
   <label class="tg">Roof (asbestos sheets) <input type="checkbox" id="tRoof" checked></label>
   <label class="tg">Neighbours &amp; street <input type="checkbox" id="tNeigh" checked></label>
   <label class="tg">Room names &amp; sizes <input type="checkbox" id="tLabels"></label>
+  <label class="tg">Minimap <input type="checkbox" id="tMap" checked></label>
+  <label class="tg" id="autoHudRow">Auto-hide menu &amp; map <input type="checkbox" id="tAutoHud"></label>
   <label class="tg">All lights &amp; fans on <input type="checkbox" id="tLights"></label>
   <label class="tg">Rain <input type="checkbox" id="tRain"></label>
   <div class="row" style="margin-top:12px"><h4>Exterior colour</h4><div class="seg full" id="segExt"><button data-v="band" class="on">Off-white + pink</button><button data-v="pink">Pink</button></div></div>

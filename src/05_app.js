@@ -1,6 +1,6 @@
 
 // ================= 05 APP: renderer, sky, controls, interaction, UI =================
-const state = { mode: 'walk', layout: '1bhk', time: 10.5, rain: false, quality: 'low', labels: false, roof: true, measure: false, started: false };
+const state = { mode: 'walk', layout: '1bhk', time: 10.5, rain: false, quality: 'low', labels: false, roof: true, measure: false, started: false, showMap: true, autoHud: IS_TOUCH || innerWidth <= 700, hudHidden: false };
 if (IS_TOUCH) document.body.classList.add('touch');
 
 const canvas = $('#c');
@@ -152,7 +152,7 @@ addEventListener('keydown', (e) => {
   keys[e.code] = true;
   if (state.mode === 'tour' && !['ShiftLeft', 'ShiftRight'].includes(e.code)) setMode('walk');
   if (e.code === 'KeyE') interact();
-  if (e.code === 'KeyM') $('#mapWrap').style.display = $('#mapWrap').style.display === 'none' ? '' : 'none';
+  if (e.code === 'KeyM') setMapVisible(!state.showMap);
 });
 addEventListener('keyup', (e) => { keys[e.code] = false; });
 canvas.addEventListener('click', (e) => {
@@ -250,6 +250,7 @@ function setMode(m) {
   H.labels.visible = state.labels || m === 'overview';
   $('#keys').style.display = m === 'walk' ? '' : 'none';
   $('#cross').style.display = m === 'walk' && (IS_TOUCH || document.pointerLockElement === canvas) ? 'block' : 'none';
+  if (m === 'overview') setHudHidden(false); else scheduleHudHide();
 }
 function startTour() {
   if (document.pointerLockElement) document.exitPointerLock();
@@ -435,28 +436,55 @@ function renderCost() {
 }
 
 // ---------- UI wiring ----------
+let hudTimer = 0;
+function setHudHidden(v) {
+  state.hudHidden = v;
+  document.body.classList.toggle('hud-hidden', v);
+  if (!v) scheduleHudHide(); else clearTimeout(hudTimer);
+}
+function scheduleHudHide() {
+  clearTimeout(hudTimer);
+  if (!state.autoHud || !state.started || state.hudHidden) return;
+  if ($('#panel').classList.contains('open') || $('#modal').style.display === 'flex' || state.mode === 'overview') return;
+  hudTimer = setTimeout(() => {
+    if (state.autoHud && state.started && !$('#panel').classList.contains('open') && $('#modal').style.display !== 'flex' && state.mode !== 'overview') setHudHidden(true);
+  }, 3500);
+}
+function setMapVisible(v) {
+  state.showMap = v;
+  $('#tMap').checked = v;
+  $('#mapWrap').style.display = v ? '' : 'none';
+}
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => (t.style.display = 'none'), 2200); }
 function seg(id, fn) { document.querySelectorAll(`#${id} button`).forEach((b) => b.addEventListener('click', () => { document.querySelectorAll(`#${id} button`).forEach((x) => x.classList.toggle('on', x === b)); fn(b.dataset.v); })); }
 seg('segLayout', (v) => { setLayout(v); toast(v === '2bhk' ? '2 BHK layout' : '1 BHK layout'); if ($('#modal').style.display === 'flex') renderCost(); });
 seg('segMode', (v) => setMode(v));
 seg('segExt', (v) => { applyExterior(v); shadowDirty(); });
 seg('segQ', (v) => { state.quality = v; applyQuality(); });
-$('#panelBtn').addEventListener('click', () => $('#panel').classList.toggle('open'));
+$('#panelBtn').addEventListener('click', () => { const open = $('#panel').classList.toggle('open'); if (open) clearTimeout(hudTimer); else scheduleHudHide(); });
+$('#hudHide').addEventListener('click', () => setHudHidden(true));
+$('#hudShow').addEventListener('click', () => setHudHidden(false));
+$('#topbar').addEventListener('pointerdown', scheduleHudHide);
+$('#mapWrap').addEventListener('pointerdown', scheduleHudHide);
 $('#time').addEventListener('input', (e) => setTime(parseFloat(e.target.value)));
 $('#tFurn').addEventListener('change', (e) => { H.furn.visible = e.target.checked; S.furn.visible = e.target.checked; shadowDirty(); });
 $('#tRoof').addEventListener('change', (e) => { state.roof = e.target.checked; H.roof.visible = state.roof && state.mode !== 'overview'; shadowDirty(); });
 $('#tNeigh').addEventListener('change', (e) => { S.neigh.visible = e.target.checked && state.mode !== 'overview'; shadowDirty(); });
 $('#tLabels').addEventListener('change', (e) => { state.labels = e.target.checked; H.labels.visible = state.labels || state.mode === 'overview'; });
+$('#tMap').addEventListener('change', (e) => setMapVisible(e.target.checked));
+$('#tAutoHud').checked = state.autoHud;
+$('#tAutoHud').addEventListener('change', (e) => { state.autoHud = e.target.checked; if (state.autoHud) scheduleHudHide(); else setHudHidden(false); });
 $('#tLights').addEventListener('change', (e) => H.rooms.forEach((r) => setRoom(r, e.target.checked)));
 $('#tRain').addEventListener('change', (e) => { state.rain = e.target.checked; rain.visible = state.rain; setTime(state.time); });
 $('#bMeasure').addEventListener('click', (e) => { state.measure = !state.measure; e.target.classList.toggle('on', state.measure); if (!state.measure) measureClear(); toast(state.measure ? (state.mode === 'overview' || IS_TOUCH ? 'Tap two points to measure' : 'Click two points to measure') : 'Measure off'); });
 $('#bDoors').addEventListener('click', (e) => { const anyClosed = H.hinges.some((h) => /door/.test(h.label) && h.target < 0.5); openAll(anyClosed); e.target.textContent = anyClosed ? 'Close all doors' : 'Open all doors'; });
-$('#bCost').addEventListener('click', () => { renderCost(); $('#modal').style.display = 'flex'; if (document.pointerLockElement) document.exitPointerLock(); });
-$('#bClose').addEventListener('click', () => ($('#modal').style.display = 'none'));
-$('#modal').addEventListener('click', (e) => { if (e.target.id === 'modal') $('#modal').style.display = 'none'; });
+$('#bCost').addEventListener('click', () => { renderCost(); $('#modal').style.display = 'flex'; clearTimeout(hudTimer); if (document.pointerLockElement) document.exitPointerLock(); });
+$('#bClose').addEventListener('click', () => { $('#modal').style.display = 'none'; scheduleHudHide(); });
+$('#modal').addEventListener('click', (e) => { if (e.target.id === 'modal') { $('#modal').style.display = 'none'; scheduleHudHide(); } });
 $('#bReset').addEventListener('click', () => { setMode('walk'); player.x = -14; player.z = 4; player.yaw = -HP; player.pitch = 0; camY = ROAD_Y + EYE; });
 $('#bStopTour').addEventListener('click', () => setMode('walk'));
-$('#bStart').addEventListener('click', () => { $('#intro').style.display = 'none'; state.started = true; if (!IS_TOUCH) lockPointer(); else $('#cross').style.display = 'block'; });
+$('#bStart').addEventListener('click', () => { $('#intro').style.display = 'none'; state.started = true; if (!IS_TOUCH) lockPointer(); else $('#cross').style.display = 'block'; scheduleHudHide(); });
+if (IS_TOUCH || innerWidth <= 700) $('#mapWrap .cap').textContent = 'Tap to jump';
 if (IS_TOUCH) { $('#helpList').innerHTML = '<li><b>Left stick</b></li><li>walk</li><li><b>Drag</b></li><li>look around</li><li><b>Tap</b></li><li>doors, windows, gate, cupboards and switches (or tap the pill that appears)</li><li><b>Overview</b></li><li>see from above, pinch to zoom</li><li><b>☰</b></li><li>time, rain, colours, measure, cost</li>'; $('#bStart').textContent = 'Start'; }
 function onResize() {
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
